@@ -1,8 +1,4 @@
--- =========================================================
--- إنشاء قاعدة بيانات وهمية متكاملة لـ Power BI (مخطط النجمة)
--- =========================================================
-
--- 1. إنشاء قاعدة البيانات
+--Fake Data--
 IF NOT EXISTS (SELECT * FROM sys.databases WHERE name = 'PowerBIDemoDB')
 BEGIN
     CREATE DATABASE PowerBIDemoDB;
@@ -12,7 +8,6 @@ GO
 USE PowerBIDemoDB;
 GO
 
--- حذف الجداول إذا كانت موجودة مسبقاً (لإعادة تشغيل الكود بأمان)
 IF OBJECT_ID('Fact_Sales', 'U') IS NOT NULL DROP TABLE Fact_Sales;
 IF OBJECT_ID('Dim_Date', 'U') IS NOT NULL DROP TABLE Dim_Date;
 IF OBJECT_ID('Dim_Customer', 'U') IS NOT NULL DROP TABLE Dim_Customer;
@@ -20,7 +15,6 @@ IF OBJECT_ID('Dim_Location', 'U') IS NOT NULL DROP TABLE Dim_Location;
 IF OBJECT_ID('Dim_Product', 'U') IS NOT NULL DROP TABLE Dim_Product;
 GO
 
--- 2. إنشاء الجداول (Schema Creation)
 CREATE TABLE Dim_Product (
     ProductID INT IDENTITY(1,1) PRIMARY KEY,
     ProductName NVARCHAR(100),
@@ -67,11 +61,7 @@ CREATE TABLE Fact_Sales (
 );
 GO
 
--- =========================================================
--- إدخال وتوليد البيانات (Data Generation)
--- =========================================================
 
--- 3. إدخال بيانات المنتجات والفروع
 INSERT INTO Dim_Location (City, Region, StoreType) VALUES 
 ('Riyadh', 'Central', 'Flagship'),
 ('Abha', 'Southern', 'Standard'),
@@ -86,10 +76,8 @@ INSERT INTO Dim_Product (ProductName, Category, SubCategory, UnitCost, UnitPrice
 ('Cybersecurity Audit', 'Services', 'Consulting', 500.00, 1200.00);
 GO
 
--- 4. توليد بيانات العملاء، التواريخ، والمبيعات العشوائية
 SET NOCOUNT ON;
 
--- أ. توليد 50 عميل عشوائي
 DECLARE @c INT = 1;
 WHILE @c <= 50
 BEGIN
@@ -102,7 +90,6 @@ BEGIN
     SET @c = @c + 1;
 END;
 
--- ب. توليد التواريخ (من بداية 2023 إلى نهاية 2025)
 DECLARE @StartDate DATE = '2023-01-01';
 DECLARE @EndDate DATE = '2025-12-31';
 
@@ -121,7 +108,6 @@ BEGIN
     SET @StartDate = DATEADD(DAY, 1, @StartDate);
 END;
 
--- ج. توليد 10,000 عملية بيع (Fact Data)
 DECLARE @i INT = 1;
 DECLARE @RandomDateKey INT;
 DECLARE @RandomProduct INT;
@@ -134,17 +120,14 @@ DECLARE @Discount DECIMAL(18,2);
 
 WHILE @i <= 10000
 BEGIN
-    -- استخراج قيم عشوائية من الأبعاد
     SELECT TOP 1 @RandomDateKey = DateKey FROM Dim_Date ORDER BY NEWID();
     SELECT TOP 1 @RandomProduct = ProductID, @UnitCost = UnitCost, @UnitPrice = UnitPrice FROM Dim_Product ORDER BY NEWID();
     SELECT TOP 1 @RandomLocation = LocationID FROM Dim_Location ORDER BY NEWID();
     SELECT TOP 1 @RandomCustomer = CustomerID FROM Dim_Customer ORDER BY NEWID();
     
-    -- توليد كمية وخصم
     SET @Qty = CAST(RAND() * 50 + 1 AS INT);
     SET @Discount = (@Qty * @UnitPrice) * (CAST(RAND() * 15 AS INT) / 100.0);
 
-    -- الإدراج في جدول الحقائق
     INSERT INTO Fact_Sales (DateKey, ProductID, LocationID, CustomerID, Quantity, TotalCost, TotalSales, DiscountAmount)
     VALUES (
         @RandomDateKey,
@@ -161,5 +144,4 @@ BEGIN
 END;
 
 SET NOCOUNT OFF;
-PRINT 'تم إنشاء قاعدة البيانات وتوليد 10,000 صف بنجاح! قاعدة البيانات جاهزة للربط مع Power BI.';
 GO
